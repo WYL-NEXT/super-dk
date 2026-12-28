@@ -57,6 +57,7 @@ function Sim.describe(f, mode)
 		enemies = #f.targets,
 		undiseased = undiseased,
 		sincePestilence = f.now - (f.pestilenceAt or -huge),
+		dying = f.length - f.now, -- in the game an estimate, good enough within 40%
 		cooldowns = cooldowns,
 		known = known,
 		aoe = mode == "aoe",

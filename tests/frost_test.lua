@@ -32,7 +32,7 @@ local function fight(changes)
 		desolation = 0, hasDesolation = false,
 		pet = false, wantsPet = false, canRaise = true, frenzy = 0,
 		boneShield = false, strengthBuff = true,
-		undiseased = 0, sincePestilence = 60,
+		undiseased = 0, sincePestilence = 60, dying = math.huge,
 		cooldowns = { UnbreakableArmor = 40, BloodTap = 40, EmpowerRuneWeapon = 200, RaiseDead = 100, HornOfWinter = 15 },
 		known = {}, aoe = false, cds = true, shortCds = true, useFrenzy = true, dndSingle = false,
 	}
@@ -73,6 +73,17 @@ end)
 
 test("Glyph of Disease: Pestilence refreshes both diseases", function()
 	nextIs(fight({ ff = 2, bp = 2 }), "Pestilence")
+end)
+
+test("a target that is about to die: no refresh, and no rune is kept for it", function()
+	local last = { ff = 4, bp = 4, runes = runes({ 0, DEATH }, { 0, DEATH }, 8, 8, 8, 8) }
+	ne(E.Next(fight(last)), "Obliterate")
+	last.dying = 5
+	nextIs(fight(last), "Obliterate")
+	nextIs(fight({ ff = 2, bp = 2, dying = 7 }), "Pestilence")
+	nextIs(fight({ ff = 2, bp = 2, dying = 5 }), "Obliterate")
+	nextIs(fight({ ff = 2, bp = 2, dying = 5, glyphDisease = false }), "Obliterate")
+	nextIs(fight({ ff = 2, bp = 2, dying = 5, aoe = true }), "Pestilence")
 end)
 
 test("no Glyph of Disease: Icy Touch and Plague Strike refresh them", function()

@@ -13,6 +13,8 @@ SuperDK.Enemies = Enemies
 local band = bit.band
 
 local FORGET = 5 -- seconds
+local LOOK_BACK, LOOK_LEAST = 10, 3 -- seconds of health to judge by, at most and at least
+local LOOK_EVERY, LOOK_PAUSE = 0.5, 2
 local FRIENDLY = 0x10 -- COMBATLOG_OBJECT_REACTION_FRIENDLY
 local BLOOD_PLAGUE, PESTILENCE = 55078, 50842
 local DISEASES = { [55078] = true, [55095] = true, [50526] = true } -- and Wandering Plague
@@ -26,6 +28,7 @@ function Enemies.New(playerGUID)
 		victim = {},   -- [enemy] = whom it swung at
 		diseased = {}, -- [enemy] = true while it has my Blood Plague
 		pestilence = -1000,
+		seen = {},     -- { at =, health = } of the current target, oldest first
 	}, Enemies)
 end
 
@@ -106,9 +109,27 @@ function Enemies:SincePestilence(now)
 	return now - self.pestilence
 end
 
+-- Seconds until the target dies if it keeps losing health like in the last ten
+-- seconds, math.huge when that cannot be told. health is a share, from 0 to 1.
+function Enemies:TimeToDie(now, target, health)
+	local seen = self.seen
+	local last = seen[#seen]
+	if target ~= self.seenTarget or last and now - last.at > LOOK_PAUSE then
+		self.seenTarget, self.seen = target, {}
+		seen, last = self.seen, nil
+	end
+	if not target then return math.huge end
+	if not last or now - last.at >= LOOK_EVERY then seen[#seen + 1] = { at = now, health = health } end
+	while now - seen[1].at > LOOK_BACK do table.remove(seen, 1) end
+	local seconds, lost = now - seen[1].at, seen[1].health - health
+	if seconds < LOOK_LEAST or lost <= 0 then return math.huge end
+	return health * seconds / lost
+end
+
 -- A new zone or fight: everything seen so far is stale.
 function Enemies:Reset()
 	for _, list in ipairs({ self.hit, self.sick, self.swing, self.victim, self.diseased }) do
 		for guid in pairs(list) do list[guid] = nil end
 	end
+	self.seen, self.seenTarget = {}, nil
 end

@@ -75,6 +75,8 @@ local function installClient()
 	function UnitAffectingCombat() return world.combat and 1 or nil end
 	function UnitClassification() return world.classification end
 	function UnitLevel() return world.level end
+	function UnitHealth(unit) return world.health[unit] or 100 end
+	function UnitHealthMax() return 100 end
 	function UnitPower(_, kind) assert(kind == 6, "runic power is type 6"); return world.rp end
 	function UnitPowerMax(_, kind) assert(kind == 6, "runic power is type 6"); return 100 end
 	function UnitAura(unit, i, filter)
@@ -131,7 +133,7 @@ local function newWorld()
 	world = {
 		now = 1000, class = "DEATHKNIGHT", combat = true, hostile = true,
 		guid = { player = "me", pet = "ghoul", target = "boss", targettarget = "tank" },
-		dead = {}, classification = "worldboss", level = -1, rp = 0,
+		dead = {}, health = {}, classification = "worldboss", level = -1, rp = 0,
 		auras = {
 			["player HELPFUL"] = { { name = "Bone Shield" }, { name = "Horn of Winter" } },
 			["pet HELPFUL"] = { { name = "Ghoul Frenzy", expires = 1025 } },
@@ -289,6 +291,15 @@ test("only my own diseases count", function()
 	diseases(10)
 	near(read().bp, 10)
 	near(read().ff, 10)
+end)
+
+test("time to die is read from the target's health", function()
+	login(function() world.health.target = 50 end)
+	eq(read().dying, math.huge)
+	for _ = 1, 30 do world.health.target = world.health.target - 1; tick() end -- 5 a second
+	near(read().dying, 4)
+	allUp(); diseases(1); tick()
+	eq(shownIcon(1), icon("Scourge Strike"))
 end)
 
 test("runes: time left and death runes", function()

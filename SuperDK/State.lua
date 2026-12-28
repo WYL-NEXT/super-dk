@@ -138,6 +138,11 @@ local function wantsCooldowns(setting)
 	return setting == "always"
 end
 
+local function targetHealth()
+	local most = UnitHealthMax("target") or 0
+	return most > 0 and UnitHealth("target") / most or 0
+end
+
 function State.Read(options, enemies)
 	local now = GetTime()
 	local target, victim = UnitGUID("target"), UnitGUID("targettarget")
@@ -181,6 +186,7 @@ function State.Read(options, enemies)
 		enemies = count,
 		undiseased = undiseased,
 		sincePestilence = enemies:SincePestilence(now),
+		dying = enemies:TimeToDie(now, target, targetHealth()),
 		cooldowns = cooldowns,
 		known = known,
 		aoe = aoe,

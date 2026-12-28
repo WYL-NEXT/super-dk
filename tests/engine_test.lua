@@ -35,7 +35,7 @@ local function fight(changes)
 		desolation = 15, hasDesolation = true, deathRunes = true,
 		pet = true, wantsPet = true, canRaise = true, frenzy = 25,
 		boneShield = true, strengthBuff = true,
-		undiseased = 0, sincePestilence = 60,
+		undiseased = 0, sincePestilence = 60, dying = math.huge,
 		cooldowns = {}, known = {},
 		aoe = false, cds = true, useFrenzy = true, dndSingle = false,
 	}
@@ -71,6 +71,16 @@ end)
 
 test("no diseases while running in: Icy Touch reaches, Plague Strike does not", function()
 	nextIs(fight({ ff = 0, bp = 0, melee = false, runes = runes({ 0, DEATH }, 9, 9, 9, 9, 9) }), "IcyTouch")
+end)
+
+test("no disease is refreshed on a target that is about to die", function()
+	nextIs(fight({ ff = 2, bp = 2, dying = 7, cooldowns = busy() }), "IcyTouch")
+	nextIs(fight({ ff = 2, bp = 2, dying = 5, cooldowns = busy() }), "ScourgeStrike")
+	nextIs(fight({ ff = 0, bp = 0, dying = 5, cooldowns = busy() }), "ScourgeStrike")
+end)
+
+test("AoE: the diseases stay up on a dying target, they still have to spread", function()
+	nextIs(fight({ ff = 0, bp = 0, dying = 5, aoe = true, undiseased = 2, cooldowns = busy() }), "IcyTouch")
 end)
 
 test("Blood Plague about to drop: Plague Strike", function()

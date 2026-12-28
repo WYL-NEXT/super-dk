@@ -57,6 +57,11 @@ Do not move or press anything for 4 seconds while Army is channelled. It is left
 time to finish it. Its ghouls can taunt, so ask your raid first; `/sdk army` turns it off. The
 countdown is only on your screen, and it stops by itself when the fight begins.
 
+## When the target is about to die
+
+On one target, diseases are not refreshed any more when it has less than about 6 seconds to live.
+The addon estimates that from how fast its health drops.
+
 ## Unholy rotation
 
 Made for Glyph of Dark Death without Glyph of Disease, so diseases are refreshed with
@@ -109,6 +114,8 @@ of Disease), and then Empower Rune Weapon brings them all back. Only on one targ
 - The 3.3.5 client cannot count nearby enemies. Auto mode counts those you damaged and those
   hitting the same tank as your target. After you change target, the old one can still count for
   up to 5 seconds. If it guesses wrong, set `/sdk single` or `/sdk aoe`.
+- The time a target has left is an estimate. It is unknown for the first 3 seconds, and wrong when
+  the damage of your group suddenly changes.
 - Keybinds are found for the default action bars and Bartender4.
 - It does not choose a presence for you, and does not suggest Deathchill. Army of the Dead is only
   suggested before the pull.

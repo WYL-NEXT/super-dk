@@ -12,6 +12,7 @@ local EMPOWERED = 280 -- Empower Rune Weapon was used in the last 20 seconds
 local ENOUGH = 5 -- with this many seconds left on the diseases, a burst takes their rune
 
 local function disease(s)
+	if E.isDying(s) then return nil end
 	local left = min(s.ff, s.bp)
 	if s.glyphDisease and left > 0 then
 		if left > E.REFRESH then return nil end
@@ -49,7 +50,8 @@ function E.priorities.frost(s)
 
 	local left = min(s.ff, s.bp)
 	local reserved = {}
-	if s.glyphDisease and left > 0 then
+	local refreshes = s.glyphDisease and left > 0 and not E.isDying(s)
+	if refreshes then
 		reserved[1] = { PESTILENCE_COST, max(0, left - 1) }
 	end
 	if s.aoe then
@@ -71,7 +73,7 @@ function E.priorities.frost(s)
 	if s.km > 0 and usable(s, "FrostStrike") then return "FrostStrike" end
 	if free(s, "Obliterate", reserved) then return "Obliterate" end
 	if E.powerFull(s, "Obliterate") and usable(s, "FrostStrike") then return "FrostStrike" end
-	if s.glyphDisease and left > 0 and left <= E.HOLD and usable(s, "Pestilence") then return "Pestilence" end
+	if refreshes and left <= E.HOLD and usable(s, "Pestilence") then return "Pestilence" end
 
 	-- The last blood rune first: it comes back as a death rune, which makes a third
 	-- Obliterate out of the six runes.

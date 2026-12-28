@@ -140,3 +140,46 @@ test("long raids do not pile up old enemies", function()
 	end
 	eq(left, 0)
 end)
+
+-- When the target dies ---------------------------------------------------------
+
+-- Health drops from `from` by `rate` per second, looked at every 0.1 seconds.
+local function drop(t, start, seconds, mob, from, rate)
+	local left
+	for i = 0, seconds * 10 do left = t:TimeToDie(start + i / 10, mob, from - rate * i / 10) end
+	return left
+end
+
+test("time to die follows from how fast the health drops", function()
+	near(drop(tracker(), 0, 10, "a", 1, 0.02), 40)
+	near(drop(tracker(), 0, 10, "a", 0.3, 0.02), 5)
+end)
+
+test("time to die forgets how it was more than ten seconds ago", function()
+	local t = tracker()
+	drop(t, 0, 60, "a", 1, 0.001)
+	local left = drop(t, 60.1, 12, "a", 0.94, 0.02)
+	eq(left > 33 and left < 37, true) -- 0.70 left at 0.02 a second
+end)
+
+test("health in whole percents is good enough", function()
+	local t, left = tracker()
+	for i = 0, 150 do left = t:TimeToDie(i / 10, "a", math.ceil(20 - i / 10) / 100) end
+	eq(left > 3.5 and left < 7, true) -- really 5
+end)
+
+test("time to die is unknown at first, after a swap, and when nothing happens", function()
+	local t = tracker()
+	eq(drop(t, 0, 2, "a", 1, 0.1), math.huge)
+	eq(drop(t, 2, 5, "a", 0.8, 0.1) < 10, true)
+	eq(drop(t, 7, 2, "b", 0.5, 0.1), math.huge)
+	eq(drop(tracker(), 0, 20, "a", 1, 0), math.huge)
+	eq(drop(tracker(), 0, 20, "a", 0.1, -0.01), math.huge) -- healed
+	eq(tracker():TimeToDie(0, nil, 0), math.huge)
+end)
+
+test("a pause between two looks starts the measuring again", function()
+	local t = tracker()
+	drop(t, 0, 10, "a", 1, 0.05)
+	eq(t:TimeToDie(100, "a", 0.4), math.huge)
+end)

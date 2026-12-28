@@ -14,6 +14,7 @@ local BLOOD, UNHOLY, FROST, DEATH = 1, 2, 3, 4 -- same numbers as GetRuneType()
 
 local REFRESH = 2.5        -- reapply a disease or Desolation this close to its end
 local HOLD = 6             -- look ahead for disease runes when less than this is left
+local TOO_LATE = 6         -- a target that dies sooner is not worth a disease
 local PESTILENCE_WAIT = 10 -- enemies out of its reach must not make it repeat
 local DECAY_SOON = 4       -- save runes when Death and Decay is this close
 local HORIZON = 10         -- how far ahead to look for the next usable spell
@@ -165,9 +166,16 @@ function Engine.filler(s, key, reserved, strike)
 	return Engine.free(s, key, reserved) and not delays(s, key, cost, payWait(s.runes, cost) + SOON)
 end
 
+-- Will the target be dead before a refreshed disease pays off? In AoE its
+-- diseases still have to spread.
+function Engine.isDying(s)
+	return not s.aoe and s.dying <= TOO_LATE
+end
+
 -- Icy Touch or Plague Strike when a disease is missing or about to drop. Also a
 -- little early when the spec's main strike would take the runes they need.
 function Engine.disease(s, strike)
+	if Engine.isDying(s) then return nil end
 	local shortest = min(s.ff, s.bp)
 	local limit = REFRESH
 	if shortest <= HOLD and usable(s, strike) and delays(s, strike, { UNHOLY, FROST }, shortest) then
@@ -236,7 +244,7 @@ Engine.priorities = {}
 
 -- Looking ahead -------------------------------------------------------------
 
-local TIMERS = { "ff", "bp", "desolation", "frenzy", "km", "rime" }
+local TIMERS = { "ff", "bp", "desolation", "frenzy", "km", "rime", "dying" }
 
 local function advance(s, seconds)
 	local later = {}

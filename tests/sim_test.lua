@@ -403,6 +403,8 @@ local function stateFields()
 		GetRuneCooldown = function() return 0, 10, true end,
 		GetRuneType = function(i) return math.floor((i + 1) / 2) end,
 		UnitPower = function() return 0 end,
+		UnitHealth = function() return 1 end,
+		UnitHealthMax = function() return 1 end,
 		UnitPowerMax = function() return 130 end,
 		UnitExists = function() return true end,
 		UnitIsDeadOrGhost = function() return false end,
@@ -419,6 +421,7 @@ local function stateFields()
 		Count = function() return 1 end,
 		Undiseased = function() return 0 end,
 		SincePestilence = function() return 100 end,
+		TimeToDie = function() return math.huge end,
 	})
 	for name in pairs(client) do _G[name] = nil end
 	return s
@@ -447,6 +450,7 @@ test("the simulator tells the addon what is going on", function()
 	eq(s.enemies, 2)
 	eq(s.undiseased, 1)
 	eq(s.sincePestilence, math.huge)
+	near(s.dying, 292) -- the target dies when the fight ends
 	eq(s.aoe, false)
 	eq(s.km + s.rime + s.desolation + s.ff + s.bp + s.gcd + s.rp, 0)
 	eq(s.pet, false)
