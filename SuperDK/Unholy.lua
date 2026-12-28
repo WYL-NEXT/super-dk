@@ -61,8 +61,13 @@ function E.priorities.unholy(s)
 	if E.powerFull(s, "ScourgeStrike") and mayDeathCoil(s) then return "DeathCoil" end
 	if free(s, "ScourgeStrike", reserved) then return "ScourgeStrike" end
 
-	local filler = s.aoe and "BloodBoil" or "BloodStrike"
-	if E.filler(s, filler, reserved, "ScourgeStrike") then return filler end
+	-- On several enemies Blood Boil may also take the death runes that a later
+	-- Scourge Strike could use.
+	if s.aoe then
+		if free(s, "BloodBoil", reserved) then return "BloodBoil" end
+	elseif E.filler(s, "BloodStrike", reserved, "ScourgeStrike") then
+		return "BloodStrike"
+	end
 	if not useFrenzy and s.inCombat and E.bloodRuneOnCooldown(s) and usable(s, "BloodTap") then return "BloodTap" end
 	local burst = cooldown(s, "SummonGargoyle") > GARGOYLE_HERE
 	if E.shouldEmpower(s, "ScourgeStrike", burst) then return "EmpowerRuneWeapon" end

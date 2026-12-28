@@ -83,7 +83,8 @@ Icy Touch and Plague Strike.
 **While Gargoyle is out:** Empower Rune Weapon as soon as the next Scourge Strike has to wait.
 
 **Two or more:** Pestilence after both diseases are on the target, then Death and Decay,
-and Blood Boil instead of the extra Blood Strikes.
+and Blood Boil instead of the extra Blood Strikes. Blood Boil also uses death runes,
+except those that Death and Decay needs in the next seconds.
 
 ## Frost rotation
 

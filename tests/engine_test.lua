@@ -281,6 +281,18 @@ test("AoE: Death and Decay, then Scourge Strike, then Blood Boil", function()
 	nextIs(fight({ aoe = true, runes = runes(0, 0, 9, 9, 9, 9), cooldowns = { DeathAndDecay = 12 } }), "BloodBoil")
 end)
 
+test("AoE: Blood Boil takes a death rune, even one that Scourge Strike could use", function()
+	local waiting = { runes = runes({ 0, DEATH }, 9, 5, 9, 3, 9), cooldowns = busy({ DeathAndDecay = 12 }) }
+	nextIs(fight(waiting), "ScourgeStrike", 3)
+	waiting.aoe = true
+	nextIs(fight(waiting), "BloodBoil", 0)
+end)
+
+test("AoE: Blood Boil leaves the death rune that Death and Decay needs", function()
+	nextIs(fight({ aoe = true, runes = runes({ 0, DEATH }, 9, 3, 9, 3, 9), cooldowns = busy({ DeathAndDecay = 3 }) }),
+		"DeathAndDecay", 3)
+end)
+
 test("AoE: keep runes for Death and Decay when the blood rune is seconds away", function()
 	nextIs(fight({ aoe = true, runes = runes(2, 9, 0, 9, 0, 9), cooldowns = busy() }), "DeathAndDecay", 2)
 end)
