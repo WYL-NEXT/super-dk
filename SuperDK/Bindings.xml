@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="SUPERDK_MODE" header="SUPERDK">
+		SuperDK.CycleMode()
+	</Binding>
+</Bindings>
