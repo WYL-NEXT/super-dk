@@ -107,7 +107,10 @@ Obliterate goes before everything but the diseases, Unbreakable Armor and a free
 When the runes for it run out, the last blood rune goes to Pestilence (Blood Strike without Glyph
 of Disease), and then Empower Rune Weapon brings them all back. Only on one target.
 
-**Two or more:** Pestilence to spread, then Death and Decay, Howling Blast, Obliterate, Blood Boil.
+**Two:** Pestilence to spread and Death and Decay, then as on one target. Killing Machine goes into
+Howling Blast instead of Frost Strike.
+
+**Three or more:** Pestilence to spread, then Death and Decay, Howling Blast, Obliterate, Blood Boil.
 
 ## Limits
 

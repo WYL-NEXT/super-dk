@@ -1,7 +1,7 @@
 ## Interface: 30300
 ## Title: Super DK
 ## Notes: Shows which spell to press next for Unholy and Frost Death Knight PvE. /sdk for options.
-## Version: 1.5
+## Version: 1.6
 ## SavedVariables: SuperDKDB
 
 Engine.lua

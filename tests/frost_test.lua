@@ -32,7 +32,7 @@ local function fight(changes)
 		desolation = 0, hasDesolation = false,
 		pet = false, wantsPet = false, canRaise = true, frenzy = 0,
 		boneShield = false, strengthBuff = true,
-		undiseased = 0, sincePestilence = 60, dying = math.huge,
+		enemies = 1, undiseased = 0, sincePestilence = 60, dying = math.huge,
 		cooldowns = { UnbreakableArmor = 40, BloodTap = 40, EmpowerRuneWeapon = 200, RaiseDead = 100, HornOfWinter = 15 },
 		known = {}, aoe = false, cds = true, shortCds = true, useFrenzy = true, dndSingle = false,
 	}
@@ -293,6 +293,39 @@ test("AoE: Death and Decay leaves the rune that keeps the diseases up", function
 	eq(#q, 80)
 	for _, step in ipairs(q) do if step.key == "IcyTouch" then touches = touches + 1 end end
 	eq(touches, 1)
+end)
+
+-- With two enemies one Obliterate is worth more than Howling Blast on both,
+-- unless Killing Machine makes that a critical hit.
+local function pack(enemies, changes)
+	local s = fight(changes)
+	s.aoe, s.enemies, s.cooldowns.DeathAndDecay = true, enemies, changes.decay or 20
+	return s
+end
+
+test("two enemies: Howling Blast only with a proc, otherwise Obliterate", function()
+	nextIs(pack(2, {}), "Obliterate")
+	nextIs(pack(3, {}), "HowlingBlast")
+	nextIs(pack(2, { km = 10, rp = 50 }), "HowlingBlast")
+	nextIs(pack(2, { rime = 10 }), "HowlingBlast")
+	nextIs(pack(2, { undiseased = 1 }), "Pestilence")
+end)
+
+test("two enemies: Blood Strike for the leftover blood runes, Blood Boil for more", function()
+	local blood = { runes = runes(0, 0, 9, 9, 9, 9) }
+	nextIs(pack(2, blood), "BloodStrike")
+	nextIs(pack(3, blood), "BloodBoil")
+end)
+
+test("two enemies: Death and Decay when it is free, but no runes are saved for it", function()
+	nextIs(pack(2, { decay = 0 }), "DeathAndDecay")
+	local last = { decay = 3, runes = runes(0, 0, 0, 9, 0, 9) }
+	nextIs(pack(2, last), "Obliterate")
+	ne(E.Next(pack(3, last)), "Obliterate")
+end)
+
+test("AoE: without a count, as in forced AoE mode, it plays for many", function()
+	nextIs(pack(1, {}), "HowlingBlast")
 end)
 
 test("AoE: Killing Machine goes into Howling Blast", function()

@@ -54,10 +54,11 @@ function E.priorities.frost(s)
 	if refreshes then
 		reserved[1] = { PESTILENCE_COST, max(0, left - 1) }
 	end
-	if s.aoe then
-		if free(s, "DeathAndDecay", reserved) then return "DeathAndDecay" end
-		E.reserveDecay(s, reserved)
-	end
+	-- Two enemies are not enough for all of the AoE spells: measured with
+	-- tests/dps.py, strikes on one of them are worth more than the weaker ones.
+	local many = s.aoe and s.enemies ~= 2
+	if s.aoe and free(s, "DeathAndDecay", reserved) then return "DeathAndDecay" end
+	if many then E.reserveDecay(s, reserved) end
 
 	-- Blood Tap pays for Unbreakable Armor, so it is saved for that.
 	local useArmor = s.shortCds and s.known.UnbreakableArmor
@@ -67,7 +68,7 @@ function E.priorities.frost(s)
 	end
 
 	if s.rime > 0 and usable(s, "HowlingBlast") then return "HowlingBlast" end
-	if s.aoe and free(s, "HowlingBlast", reserved) then return "HowlingBlast" end
+	if (many or s.aoe and s.km > 0) and free(s, "HowlingBlast", reserved) then return "HowlingBlast" end
 	local burst = isBurst(s)
 	if burst and free(s, "Obliterate", left > ENOUGH and {} or reserved) then return "Obliterate" end
 	if s.km > 0 and usable(s, "FrostStrike") then return "FrostStrike" end
@@ -83,7 +84,7 @@ function E.priorities.frost(s)
 		return "EmpowerRuneWeapon"
 	end
 
-	local filler = s.aoe and "BloodBoil" or "BloodStrike"
+	local filler = many and "BloodBoil" or "BloodStrike"
 	if E.filler(s, filler, reserved, "Obliterate") then return filler end
 	if E.shouldEmpower(s, "Obliterate") then return "EmpowerRuneWeapon" end
 	if not useArmor and E.bloodRuneOnCooldown(s) and canTap(s) then return "BloodTap" end
