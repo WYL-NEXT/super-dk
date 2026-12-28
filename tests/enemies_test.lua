@@ -178,6 +178,12 @@ test("time to die is unknown at first, after a swap, and when nothing happens", 
 	eq(tracker():TimeToDie(0, nil, 0), math.huge)
 end)
 
+test("time at full health, before the fight, does not count", function()
+	local t = tracker()
+	eq(drop(t, 0, 9, "a", 1, 0), math.huge)
+	near(drop(t, 9, 4, "a", 1, 0.02), 46)
+end)
+
 test("a pause between two looks starts the measuring again", function()
 	local t = tracker()
 	drop(t, 0, 10, "a", 1, 0.05)

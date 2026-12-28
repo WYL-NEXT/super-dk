@@ -34,7 +34,7 @@ local function fight(changes)
 		boneShield = false, strengthBuff = true,
 		enemies = 1, undiseased = 0, sincePestilence = 60, dying = math.huge,
 		cooldowns = { UnbreakableArmor = 40, BloodTap = 40, EmpowerRuneWeapon = 200, RaiseDead = 100, HornOfWinter = 15 },
-		known = {}, aoe = false, cds = true, shortCds = true, useFrenzy = true, dndSingle = false,
+		known = {}, aoe = false, cds = true, shortCds = true, useFrenzy = true, dndSingle = false, army = true,
 	}
 	for _, key in ipairs(KNOWN) do s.known[key] = true end
 	for k, v in pairs(changes or {}) do
@@ -342,4 +342,19 @@ end)
 test("opener", function()
 	eq(sequence(fight({ ff = 0, bp = 0, ready = { "UnbreakableArmor", "BloodTap" } }), 7),
 		"IcyTouch PlagueStrike BloodTap UnbreakableArmor Obliterate FrostStrike Pestilence")
+end)
+
+-- Army of the Dead --------------------------------------------------------------
+
+test("Army is called once the target is known to live 40 seconds", function()
+	nextIs(fight({ dying = 41 }), "ArmyOfTheDead", 0)
+	nextIs(fight({ dying = 39 }), "Obliterate")
+	nextIs(fight(), "Obliterate")
+	nextIs(fight({ dying = 200, army = false }), "Obliterate")
+end)
+
+test("Army leaves the rune that Pestilence needs, and the diseases come first", function()
+	nextIs(fight({ dying = 200, ff = 0 }), "IcyTouch")
+	nextIs(fight({ dying = 200, ff = 7, bp = 7, runes = runes(0, 9, 0, 9, 0, 9) }), "Obliterate")
+	nextIs(fight({ dying = 200, ff = 7, bp = 7 }), "ArmyOfTheDead", 0) -- there is a second one
 end)

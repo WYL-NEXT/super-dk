@@ -54,6 +54,7 @@ function E.priorities.unholy(s)
 		E.reserveDecay(s, reserved)
 	end
 
+	if E.shouldCallArmy(s, reserved) then return "ArmyOfTheDead" end
 	if s.hasDesolation and s.desolation <= E.REFRESH and free(s, "BloodStrike", reserved) then return "BloodStrike" end
 	local useFrenzy = s.useFrenzy and s.pet and s.known.GhoulFrenzy
 	local buff = useFrenzy and frenzy(s, reserved)

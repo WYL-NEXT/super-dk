@@ -17,6 +17,8 @@ local HOLD = 6             -- look ahead for disease runes when less than this i
 local TOO_LATE = 6         -- a target that dies sooner is not worth a disease
 local PESTILENCE_WAIT = 10 -- enemies out of its reach must not make it repeat
 local DECAY_SOON = 4       -- save runes when Death and Decay is this close
+local ARMY_PAYS = 40       -- Army of the Dead needs a target that lives this long
+local ARMY_CHANNEL = 4
 local HORIZON = 10         -- how far ahead to look for the next usable spell
 local RUNE_COOLDOWN = 10
 local SOON = 0.05
@@ -39,7 +41,7 @@ Engine.spells = {
 	RaiseDead         = { rp = 0, cooldown = 180 },
 	BloodTap          = { rp = 0, cooldown = 60, instant = true },
 	EmpowerRuneWeapon = { rp = 25, cooldown = 300, instant = true },
-	ArmyOfTheDead     = { runes = { BLOOD, UNHOLY, FROST }, rp = 15, cooldown = 600 }, -- only before the pull
+	ArmyOfTheDead     = { runes = { BLOOD, UNHOLY, FROST }, rp = 15, cooldown = 600 },
 	-- unholy
 	ScourgeStrike     = { runes = { UNHOLY, FROST }, rp = 20, melee = true },
 	GhoulFrenzy       = { runes = { UNHOLY }, rp = 10, cooldown = 10 },
@@ -208,6 +210,13 @@ function Engine.reserveDecay(s, reserved)
 	end
 end
 
+-- Army of the Dead costs four seconds of strikes and pays off slowly, so it waits
+-- until it is known how long the target lives. At math.huge that is not known.
+function Engine.shouldCallArmy(s, reserved)
+	return s.army and s.cds and s.inCombat and s.melee
+		and s.dying >= ARMY_PAYS and s.dying < math.huge and Engine.free(s, "ArmyOfTheDead", reserved)
+end
+
 function Engine.powerFull(s, strike)
 	return s.rp + spells[strike].rp > s.rpMax
 end
@@ -292,6 +301,7 @@ local function find(s)
 		local key, t, at = search(ready, 1.5)
 		if key then return key, s.gcd + t, at end
 		ready.melee = true
+		ready.army = false -- nobody can channel it on the way
 	end
 	local key, t, at = search(ready, HORIZON)
 	if key then return key, s.gcd + t, at end
@@ -313,7 +323,7 @@ local function press(s, key)
 	end
 	after.rp = min(s.rpMax, s.rp + powerChange(s, key))
 	if spell.cooldown then after.cooldowns[key] = spell.cooldown end
-	after.gcd = spell.instant and 0 or s.gcdLength
+	after.gcd = spell.instant and 0 or key == "ArmyOfTheDead" and ARMY_CHANNEL or s.gcdLength
 
 	if key == "IcyTouch" then after.ff, after.km = s.diseaseDuration, 0
 	elseif key == "PlagueStrike" then after.bp = s.diseaseDuration
@@ -369,7 +379,6 @@ end
 -- Seconds before the pull, as in wowsims' rotations. Army's runes are back soon
 -- after the pull, and Horn of Winter and the potion last as long as possible.
 local ARMY_AT, HORN_AT, POTION_AT = 8, 2.5, 1
-local ARMY_CHANNEL = 4
 
 -- What is left to do before the pull, in order, as { key =, wait = }. "Potion" is
 -- the only key that is not a spell.

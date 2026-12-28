@@ -59,6 +59,7 @@ function E.priorities.frost(s)
 	local many = s.aoe and s.enemies ~= 2
 	if s.aoe and free(s, "DeathAndDecay", reserved) then return "DeathAndDecay" end
 	if many then E.reserveDecay(s, reserved) end
+	if E.shouldCallArmy(s, reserved) then return "ArmyOfTheDead" end
 
 	-- Blood Tap pays for Unbreakable Armor, so it is saved for that.
 	local useArmor = s.shortCds and s.known.UnbreakableArmor

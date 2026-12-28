@@ -703,6 +703,43 @@ test("/sdk pull refuses what makes no sense", function()
 	eq(lastWords():find("Unholy and Frost", 1, true) ~= nil, true)
 end)
 
+-- Army in the fight: the boss loses 1% a second, so it lives long enough.
+local function longFight(from)
+	return function()
+		allUp()
+		world.health.target = from or 90
+	end
+end
+local function loseHealth(seconds)
+	for _ = 1, seconds * 5 do world.health.target = world.health.target - 0.2; tick() end
+end
+
+test("in the fight, Army comes when it is clear that the boss lives long enough", function()
+	login(longFight())
+	eq(shownIcon(1), icon("Scourge Strike"))
+	loseHealth(4)
+	eq(shownIcon(1), icon("Army of the Dead"))
+	command("army"); tick()
+	eq(shownIcon(1), icon("Scourge Strike"))
+	login(longFight(30))
+	loseHealth(4)
+	eq(shownIcon(1), icon("Scourge Strike"))
+end)
+
+test("while Army is channelled, the next spell shows how long to wait", function()
+	login(longFight())
+	loseHealth(4)
+	world.cooldowns["Army of the Dead"] = { world.now, 600 }
+	world.channel = { "Army of the Dead", world.now, world.now + 4 }
+	loseHealth(1)
+	eq(shownIcon(1), icon("Scourge Strike"))
+	eq(text(SuperDK.Display.buttons[1].timer), "3.0")
+	near(read().gcd, 3)
+	loseHealth(3)
+	world.channel = nil; tick()
+	eq(text(SuperDK.Display.buttons[1].timer), "")
+end)
+
 test("Army can be turned off and stays off", function()
 	login(beforePull())
 	command("army")

@@ -37,7 +37,7 @@ local function fight(changes)
 		boneShield = true, strengthBuff = true,
 		undiseased = 0, sincePestilence = 60, dying = math.huge,
 		cooldowns = {}, known = {},
-		aoe = false, cds = true, useFrenzy = true, dndSingle = false,
+		aoe = false, cds = true, useFrenzy = true, dndSingle = false, army = true,
 	}
 	for _, key in ipairs(KNOWN) do s.known[key] = true end
 	for k, v in pairs(changes or {}) do s[k] = v end
@@ -403,6 +403,35 @@ test("pull: the ghoul and Bone Shield come first", function()
 	eq(countdown(8, {}, { boneShield = false }), "BoneShield 0, ArmyOfTheDead 1.5, HornOfWinter 5.5, Potion 7, IcyTouch 8")
 end)
 
-test("the rotation itself never suggests Army of the Dead", function()
-	for _, step in ipairs(E.Queue(fight({ rp = 60 }), 60)) do ne(step.key, "ArmyOfTheDead") end
+-- Army of the Dead in the fight ------------------------------------------------
+
+test("Army is called once the target is known to live 40 seconds", function()
+	nextIs(fight({ dying = 41, cooldowns = busy() }), "ArmyOfTheDead", 0)
+	nextIs(fight({ dying = 39, cooldowns = busy() }), "ScourgeStrike")
+	nextIs(fight({ dying = math.huge, cooldowns = busy() }), "ScourgeStrike") -- not known yet
+	nextIs(fight({ dying = 200, aoe = true, cooldowns = busy({ DeathAndDecay = 12 }) }), "ArmyOfTheDead", 0)
+end)
+
+test("Army waits for Gargoyle, the diseases and Death and Decay", function()
+	nextIs(fight({ dying = 200, rp = 60 }), "SummonGargoyle")
+	nextIs(fight({ dying = 200, ff = 0, cooldowns = busy() }), "IcyTouch")
+	nextIs(fight({ dying = 200, aoe = true, cooldowns = busy() }), "DeathAndDecay")
+end)
+
+test("no Army when it is off, without long cooldowns, out of combat, too far away or on cooldown", function()
+	local function never(changes)
+		changes.dying, changes.cooldowns = 200, changes.cooldowns or busy()
+		for _, step in ipairs(E.Queue(fight(changes), 8)) do ne(step.key, "ArmyOfTheDead") end
+	end
+	never({ army = false })
+	never({ cds = false })
+	never({ inCombat = false })
+	never({ melee = false, ff = 0, bp = 0 })
+	never({ cooldowns = busy({ ArmyOfTheDead = 500 }) })
+end)
+
+test("Army is channelled for 4 seconds before the next spell", function()
+	local q = E.Queue(fight({ dying = 200, rp = 40, cooldowns = busy() }), 2)
+	eq(q[1].key, "ArmyOfTheDead")
+	near(q[2].wait, 4)
 end)

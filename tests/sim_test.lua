@@ -399,6 +399,7 @@ local function stateFields()
 		UnitGUID = function(unit) return unit end,
 		GetSpellInfo = known,
 		UnitAura = function() end,
+		UnitChannelInfo = function() end,
 		GetSpellCooldown = function() return 0, 0 end,
 		GetRuneCooldown = function() return 0, 10, true end,
 		GetRuneType = function(i) return math.floor((i + 1) / 2) end,
@@ -417,7 +418,7 @@ local function stateFields()
 	}
 	for name, fn in pairs(client) do _G[name] = fn end
 	SuperDK.State.Refresh()
-	local s = SuperDK.State.Read({ mode = "single", cds = "always", frenzy = true, dnd = false }, {
+	local s = SuperDK.State.Read({ mode = "single", cds = "always", frenzy = true, dnd = false, army = true }, {
 		Count = function() return 1 end,
 		Undiseased = function() return 0 end,
 		SincePestilence = function() return 100 end,
@@ -451,6 +452,8 @@ test("the simulator tells the addon what is going on", function()
 	eq(s.undiseased, 1)
 	eq(s.sincePestilence, math.huge)
 	near(s.dying, 292) -- the target dies when the fight ends
+	eq(Sim.describe(fight("frost", { from = 2 }), "single").dying, math.huge) -- not known in the first 3 seconds
+	eq(s.army, true)
 	eq(s.aoe, false)
 	eq(s.km + s.rime + s.desolation + s.ff + s.bp + s.gcd + s.rp, 0)
 	eq(s.pet, false)

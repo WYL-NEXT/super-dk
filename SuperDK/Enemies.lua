@@ -119,6 +119,10 @@ function Enemies:TimeToDie(now, target, health)
 		seen, last = self.seen, nil
 	end
 	if not target then return math.huge end
+	if health >= 1 then -- the fight has not begun, so this time says nothing
+		self.seen = {}
+		seen, last = self.seen, nil
+	end
 	if not last or now - last.at >= LOOK_EVERY then seen[#seen + 1] = { at = now, health = health } end
 	while now - seen[1].at > LOOK_BACK do table.remove(seen, 1) end
 	local seconds, lost = now - seen[1].at, seen[1].health - health

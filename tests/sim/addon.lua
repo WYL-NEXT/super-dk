@@ -7,6 +7,8 @@ local max, huge = math.max, math.huge
 
 -- The addon looks at the fight every 0.1 seconds.
 local REACTION = 0.1
+-- State.lua needs that long to see how fast the target loses health.
+local KNOWS_DYING = 3
 local SOON = SuperDK.Engine.SOON
 
 -- The same table as State.Read; a test checks that the fields stay the same.
@@ -57,7 +59,8 @@ function Sim.describe(f, mode)
 		enemies = #f.targets,
 		undiseased = undiseased,
 		sincePestilence = f.now - (f.pestilenceAt or -huge),
-		dying = f.length - f.now, -- in the game an estimate, good enough within 40%
+		-- in the game an estimate, good enough within 40%
+		dying = f.now >= KNOWS_DYING and f.length - f.now or huge,
 		cooldowns = cooldowns,
 		known = known,
 		aoe = mode == "aoe",
@@ -65,6 +68,7 @@ function Sim.describe(f, mode)
 		shortCds = true,
 		useFrenzy = true,
 		dndSingle = false,
+		army = true,
 	}
 end
 

@@ -13,7 +13,7 @@ local DEFAULTS = {
 	cds = "boss",     -- boss, always, off: when to suggest the long cooldowns
 	frenzy = true,    -- unholy: keep Ghoul Frenzy up
 	dnd = false,      -- unholy: Death and Decay on a single target
-	army = true,      -- Army of the Dead before the pull
+	army = true,      -- Army of the Dead, before the pull and in the fight
 	locked = true,
 	scale = 1,
 	point = "CENTER", relativePoint = "CENTER", x = 0, y = -140,
@@ -40,13 +40,19 @@ local function shouldShow()
 	return canPlay() and UnitCanAttack("player", "target") and not UnitIsDeadOrGhost("target")
 end
 
+-- The icons do not count the global cooldown, they show it with a sweep. The end
+-- of a channelled spell is counted.
+local function notCounted(state)
+	return UH.State.ChannelLeft() > 0 and 0 or state.gcd
+end
+
 local function showPull(left)
 	local state = UH.State.Read(options, UH.enemies)
 	local list = {}
 	for i, step in ipairs(UH.Engine.Pull(state, {
 		left = left, busy = UH.State.ChannelLeft(), army = options.army, potion = UH.State.HasPotion(),
 	})) do
-		list[i] = { icon = UH.State.icons[step.key], key = UH.Keys.Get(UH.State.names[step.key]), wait = step.wait - state.gcd }
+		list[i] = { icon = UH.State.icons[step.key], key = UH.Keys.Get(UH.State.names[step.key]), wait = step.wait - notCounted(state) }
 	end
 	UH.Display.Show(list, "Pull in " .. math.ceil(left), UH.State.GlobalCooldown())
 end
@@ -77,7 +83,7 @@ local function update()
 		list[i] = {
 			icon = UH.State.icons[step.key],
 			key = UH.Keys.Get(name),
-			wait = step.wait - state.gcd,
+			wait = step.wait - notCounted(state),
 			outOfRange = IsSpellInRange(name, "target") == 0,
 		}
 	end
@@ -122,7 +128,7 @@ function commands.dnd()
 end
 function commands.army()
 	options.army = not options.army
-	say("Army of the Dead before the pull is " .. onOff(options.army) .. ".")
+	say("Army of the Dead is " .. onOff(options.army) .. ".")
 end
 function commands.pull(value)
 	if value == "stop" or value == "0" or (value == "" and pullAt) then
@@ -168,7 +174,7 @@ local function help()
 		"/sdk frenzy - unholy: Ghoul Frenzy on or off (now " .. onOff(options.frenzy) .. ")",
 		"/sdk dnd - unholy: Death and Decay on a single target (now " .. onOff(options.dnd) .. ")",
 		"/sdk pull 10 - what to press before the pull, /sdk pull stop ends it",
-		"/sdk army - Army of the Dead in that countdown (now " .. onOff(options.army) .. ")",
+		"/sdk army - Army of the Dead, in that countdown and in the fight (now " .. onOff(options.army) .. ")",
 		"/sdk unlock, lock, scale 1.2, reset - position and size",
 	}) do DEFAULT_CHAT_FRAME:AddMessage("  " .. line) end
 end

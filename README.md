@@ -31,12 +31,12 @@ addons will run. Position and options start from the defaults again. `/udk` stil
 | Command | What it does |
 |---|---|
 | `/sdk pull 10` | Counts down to the pull and shows what to press before it. `/sdk pull stop` ends it |
-| `/sdk army` | Army of the Dead in that countdown, on by default |
+| `/sdk army` | Army of the Dead, in that countdown and in the fight, on by default |
 | `/sdk unlock`, `/sdk lock` | Move the icons by dragging |
 | `/sdk scale 1.2` | Size, from 0.5 to 3 |
 | `/sdk reset` | Default position and size |
 | `/sdk auto`, `single`, `aoe` | Target mode. Auto switches to AoE at 2 enemies |
-| `/sdk cds boss`, `always`, `off` | When to suggest long cooldowns: Summon Gargoyle, Empower Rune Weapon, and Raise Dead for frost. `boss` means raid bosses and the bosses of the level 80 dungeons. `off` also stops Unbreakable Armor |
+| `/sdk cds boss`, `always`, `off` | When to suggest long cooldowns: Summon Gargoyle, Empower Rune Weapon, Army of the Dead in the fight, and Raise Dead for frost. `boss` means raid bosses and the bosses of the level 80 dungeons. `off` also stops Unbreakable Armor |
 | `/sdk frenzy` | Unholy: Ghoul Frenzy suggestions on or off. When off, Blood Tap is used as an extra rune |
 | `/sdk dnd` | Unholy: Death and Decay on a single target, off by default |
 
@@ -56,6 +56,13 @@ works, and you can put it in a macro). You need no target. The icons show, each 
 Do not move or press anything for 4 seconds while Army is channelled. It is left out when there is no
 time to finish it. Its ghouls can taunt, so ask your raid first; `/sdk army` turns it off. The
 countdown is only on your screen, and it stops by itself when the fight begins.
+
+## Army of the Dead in the fight
+
+If you did not use Army before the pull, or it is ready again, the addon suggests it once it is
+clear that the target will live at least 40 more seconds. That takes 3 seconds or more. In shorter
+fights Army costs more damage than it gives. Stand still for the 4 seconds: the next spell shows how long to wait.
+Its ghouls can taunt here too, so turn it off with `/sdk army` if your tank does not want them.
 
 ## When the target is about to die
 
@@ -121,8 +128,7 @@ Howling Blast instead of Frost Strike.
 - The time a target has left is an estimate. It is unknown for the first 3 seconds, and wrong when
   the damage of your group suddenly changes.
 - Keybinds are found for the default action bars and Bartender4.
-- It does not choose a presence for you, and does not suggest Deathchill. Army of the Dead is only
-  suggested before the pull.
+- It does not choose a presence for you, and does not suggest Deathchill.
 - Raise Dead is only suggested with Corpse Dust in your bags or Glyph of Raise Dead.
 - Blood is not supported: the icons stay hidden.
 

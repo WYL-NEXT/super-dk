@@ -160,7 +160,7 @@ function State.Read(options, enemies)
 
 	return {
 		spec = State.spec,
-		gcd = math.max(0, gcdStart + gcdDuration - now),
+		gcd = math.max(0, gcdStart + gcdDuration - now, State.ChannelLeft()),
 		gcdLength = aura("player", "HELPFUL", names.UnholyPresence) > 0 and 1 or 1.5,
 		inCombat = UnitAffectingCombat("player") and true or false,
 		melee = IsSpellInRange(names.PlagueStrike, "target") ~= 0,
@@ -195,5 +195,6 @@ function State.Read(options, enemies)
 		shortCds = options.cds ~= "off",
 		useFrenzy = options.frenzy,
 		dndSingle = options.dnd,
+		army = options.army,
 	}
 end
