@@ -30,6 +30,8 @@ addons will run. Position and options start from the defaults again. `/udk` stil
 
 | Command | What it does |
 |---|---|
+| `/sdk pull 10` | Counts down to the pull and shows what to press before it. `/sdk pull stop` ends it |
+| `/sdk army` | Army of the Dead in that countdown, on by default |
 | `/sdk unlock`, `/sdk lock` | Move the icons by dragging |
 | `/sdk scale 1.2` | Size, from 0.5 to 3 |
 | `/sdk reset` | Default position and size |
@@ -39,6 +41,21 @@ addons will run. Position and options start from the defaults again. `/udk` stil
 | `/sdk dnd` | Unholy: Death and Decay on a single target, off by default |
 
 A key to switch the target mode can be set under Esc > Key Bindings > Super DK.
+
+## Before the pull
+
+Type `/sdk pull 10` when your raid leader starts a 10 second countdown (any number from 3 to 60
+works, and you can put it in a macro). You need no target. The icons show, each at its time:
+
+1. Raise Dead and Bone Shield, if unholy misses them
+2. Army of the Dead, 8 seconds before the pull
+3. Horn of Winter, 2.5 seconds before
+4. Potion of Speed, 1 second before, if you have one
+5. Icy Touch at the pull
+
+Do not move or press anything for 4 seconds while Army is channelled. It is left out when there is no
+time to finish it. Its ghouls can taunt, so ask your raid first; `/sdk army` turns it off. The
+countdown is only on your screen, and it stops by itself when the fight begins.
 
 ## Unholy rotation
 
@@ -93,7 +110,8 @@ of Disease), and then Empower Rune Weapon brings them all back. Only on one targ
   hitting the same tank as your target. After you change target, the old one can still count for
   up to 5 seconds. If it guesses wrong, set `/sdk single` or `/sdk aoe`.
 - Keybinds are found for the default action bars and Bartender4.
-- It does not choose a presence for you, and does not suggest Deathchill or Army of the Dead.
+- It does not choose a presence for you, and does not suggest Deathchill. Army of the Dead is only
+  suggested before the pull.
 - Raise Dead is only suggested with Corpse Dust in your bags or Glyph of Raise Dead.
 - Blood is not supported: the icons stay hidden.
 

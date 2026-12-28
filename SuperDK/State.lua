@@ -10,6 +10,7 @@ local RUNE_COOLDOWN = 10
 local AOE_ENEMIES = 2 -- measured with tests/dps.py
 local GLYPH_SOCKETS = 6
 local CORPSE_DUST = 37201
+local POTION_OF_SPEED = 40211
 
 -- Any rank works: only the name and the icon are used, so this also works on
 -- clients in other languages.
@@ -17,7 +18,7 @@ local SPELL_IDS = {
 	IcyTouch = 45477, PlagueStrike = 49921, BloodStrike = 49930, ScourgeStrike = 55271,
 	DeathCoil = 49895, DeathAndDecay = 49938, BloodBoil = 49941, Pestilence = 50842,
 	SummonGargoyle = 49206, GhoulFrenzy = 63560, BoneShield = 49222, EmpowerRuneWeapon = 47568,
-	HornOfWinter = 57623, BloodTap = 45529, RaiseDead = 46584,
+	HornOfWinter = 57623, BloodTap = 45529, RaiseDead = 46584, ArmyOfTheDead = 42650,
 	Obliterate = 51425, FrostStrike = 55268, HowlingBlast = 51411, UnbreakableArmor = 51271,
 }
 local OTHER_IDS = {
@@ -65,6 +66,7 @@ function State.Refresh()
 		known[key] = name and GetSpellInfo(name) and true or nil
 	end
 	for key, id in pairs(OTHER_IDS) do names[key] = GetSpellInfo(id) end
+	names.Potion, State.icons.Potion = "item:" .. POTION_OF_SPEED, GetItemIcon(POTION_OF_SPEED)
 	talents.desolation = talentPoints(names.Desolation) > 0
 	talents.deathRunes = talentPoints(names.Reaping) >= 3 or talentPoints(names.BloodOfTheNorth) >= 3
 	talents.masterOfGhouls = talentPoints(names.MasterOfGhouls) > 0
@@ -116,6 +118,17 @@ local function readRunes()
 		}
 	end
 	return runes
+end
+
+-- Is there a Potion of Speed that can be drunk now?
+function State.HasPotion()
+	return GetItemCount(POTION_OF_SPEED) > 0 and (GetItemCooldown(POTION_OF_SPEED)) == 0
+end
+
+-- Seconds left of the spell the player is channelling.
+function State.ChannelLeft()
+	local _, _, _, _, _, ends = UnitChannelInfo("player")
+	return ends and math.max(0, ends / 1000 - GetTime()) or 0
 end
 
 local function wantsCooldowns(setting)

@@ -5,7 +5,7 @@ SuperDK = SuperDK or {}
 local Keys = {}
 SuperDK.Keys = Keys
 
-local bound = {} -- [spell name] = key text
+local bound = {} -- [spell name, or "item:" and its id] = key text
 
 -- First slot of each default bar that has its own key bindings.
 local BARS = {
@@ -30,6 +30,7 @@ local function spellInSlot(slot)
 	local kind, id, _, spellId = GetActionInfo(slot)
 	if kind == "spell" and spellId then return (GetSpellInfo(spellId)) end
 	if kind == "macro" and id then return (GetMacroSpell(id)) end
+	if kind == "item" and id then return "item:" .. id end
 end
 
 function Keys.Refresh()

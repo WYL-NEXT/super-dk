@@ -118,7 +118,7 @@ Sim.characters = {
 		known = {
 			"IcyTouch", "PlagueStrike", "BloodStrike", "Obliterate", "FrostStrike", "HowlingBlast", "DeathCoil",
 			"DeathAndDecay", "BloodBoil", "Pestilence", "UnbreakableArmor", "EmpowerRuneWeapon", "HornOfWinter",
-			"BloodTap", "RaiseDead",
+			"BloodTap", "RaiseDead", "ArmyOfTheDead",
 		},
 	},
 
@@ -166,7 +166,7 @@ Sim.characters = {
 		known = {
 			"IcyTouch", "PlagueStrike", "BloodStrike", "ScourgeStrike", "DeathCoil", "DeathAndDecay", "BloodBoil",
 			"Pestilence", "SummonGargoyle", "GhoulFrenzy", "BoneShield", "EmpowerRuneWeapon", "HornOfWinter",
-			"BloodTap", "RaiseDead",
+			"BloodTap", "RaiseDead", "ArmyOfTheDead",
 		},
 	},
 }

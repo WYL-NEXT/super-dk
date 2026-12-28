@@ -8,6 +8,7 @@ local KNOWN = {
 	"IcyTouch", "PlagueStrike", "BloodStrike", "ScourgeStrike", "DeathCoil",
 	"DeathAndDecay", "BloodBoil", "Pestilence", "SummonGargoyle", "GhoulFrenzy",
 	"BoneShield", "EmpowerRuneWeapon", "HornOfWinter", "BloodTap", "RaiseDead",
+	"ArmyOfTheDead",
 }
 
 -- Runes in slot order: two blood, two unholy, two frost. Each argument is the
@@ -329,4 +330,57 @@ test("diseases last 21 seconds with Epidemic, so they are not refreshed early", 
 	local casts = {}
 	for _, step in ipairs(q) do if step.key == "IcyTouch" then casts[#casts + 1] = step.wait end end
 	if casts[2] < 15 then error("second Icy Touch after " .. casts[2] .. " seconds") end
+end)
+
+-- The countdown to the pull ---------------------------------------------------
+
+-- "Spell wait" for every step. pull: seconds left, and what else is special.
+local function countdown(left, pull, changes)
+	local s = fight({ inCombat = false, ff = 0, bp = 0 })
+	for k, v in pairs(changes or {}) do s[k] = v end
+	pull = pull or {}
+	local steps = {}
+	for i, step in ipairs(E.Pull(s, {
+		left = left, busy = pull.busy or 0, army = pull.army ~= false, potion = pull.potion ~= false,
+	})) do steps[i] = string.format("%s %g", step.key, step.wait) end
+	return table.concat(steps, ", ")
+end
+
+test("pull: Army 8, Horn of Winter 2.5 and the potion 1 second before it", function()
+	eq(countdown(10), "ArmyOfTheDead 2, HornOfWinter 7.5, Potion 9, IcyTouch 10")
+end)
+
+test("pull: a step that was done disappears", function()
+	eq(countdown(6, { busy = 2 }, { cooldowns = { ArmyOfTheDead = 598 } }), "HornOfWinter 3.5, Potion 5, IcyTouch 6")
+	eq(countdown(2, {}, { cooldowns = { ArmyOfTheDead = 594, HornOfWinter = 19.5 } }), "Potion 1, IcyTouch 2")
+	eq(countdown(0.8, { potion = false }, { cooldowns = { ArmyOfTheDead = 592, HornOfWinter = 18 } }), "IcyTouch 0.8")
+end)
+
+test("pull: Army can be off, not learned, or without its runes", function()
+	local without = "HornOfWinter 7.5, Potion 9, IcyTouch 10"
+	eq(countdown(10, { army = false }), without)
+	eq(countdown(10, {}, { runes = runes(5, 5, 0, 0, 0, 0) }), without)
+	local s = fight({ inCombat = false })
+	s.known.ArmyOfTheDead = nil
+	eq(E.Pull(s, { left = 10, busy = 0, army = true, potion = true })[1].key, "HornOfWinter")
+end)
+
+test("pull: a late start still gets the whole Army in, or none", function()
+	eq(countdown(6), "ArmyOfTheDead 0, HornOfWinter 4, Potion 5, IcyTouch 6")
+	eq(countdown(3.9), "HornOfWinter 1.4, Potion 2.9, IcyTouch 3.9")
+end)
+
+test("pull: nothing interrupts Army while it is channelled", function()
+	eq(countdown(2.4, { busy = 1.2 }, { cooldowns = { ArmyOfTheDead = 597 } }), "HornOfWinter 1.2, Potion 1.4, IcyTouch 2.4")
+	eq(countdown(1, { busy = 1 }, { cooldowns = { ArmyOfTheDead = 597 } }), "IcyTouch 1")
+end)
+
+test("pull: the ghoul and Bone Shield come first", function()
+	eq(countdown(20, {}, { pet = false, boneShield = false }),
+		"RaiseDead 0, BoneShield 1.5, ArmyOfTheDead 12, HornOfWinter 17.5, Potion 19, IcyTouch 20")
+	eq(countdown(8, {}, { boneShield = false }), "BoneShield 0, ArmyOfTheDead 1.5, HornOfWinter 5.5, Potion 7, IcyTouch 8")
+end)
+
+test("the rotation itself never suggests Army of the Dead", function()
+	for _, step in ipairs(E.Queue(fight({ rp = 60 }), 60)) do ne(step.key, "ArmyOfTheDead") end
 end)

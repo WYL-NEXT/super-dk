@@ -15,6 +15,7 @@ local NAMES = {
 	[51425] = "Obliterate", [55268] = "Frost Strike", [51411] = "Howling Blast",
 	[51271] = "Unbreakable Armor", [51124] = "Killing Machine", [59052] = "Freezing Fog",
 	[54637] = "Blood of the North", [49036] = "Epidemic",
+	[42650] = "Army of the Dead",
 	[63334] = "Glyph of Disease", [58647] = "Glyph of Frost Strike", [60200] = "Glyph of Raise Dead",
 }
 local function icon(name) return "Icons\\" .. name end
@@ -109,6 +110,16 @@ local function installClient()
 		return spell and 1 or nil, 1, spell, spell and "icon" or nil
 	end
 	function GetItemCount(item) return world.items[item] or 0 end
+	function GetItemIcon(item) return "Icons\\item " .. item end
+	function GetItemCooldown(item)
+		local cd = world.itemCooldowns[item]
+		if cd then return cd[1], cd[2], 1 end
+		return 0, 0, 1
+	end
+	function UnitChannelInfo()
+		local c = world.channel -- milliseconds
+		if c then return c[1], "", c[1], icon(c[1]), c[2] * 1000, c[3] * 1000, nil end
+	end
 	function GetActionInfo(slot) local a = world.actions[slot]; if a then return unpack(a) end end
 	function GetMacroSpell(id) return world.macros[id] end
 	function GetBindingKey(command) return world.bindings[command] end
@@ -125,7 +136,7 @@ local function newWorld()
 			["player HELPFUL"] = { { name = "Bone Shield" }, { name = "Horn of Winter" } },
 			["pet HELPFUL"] = { { name = "Ghoul Frenzy", expires = 1025 } },
 		},
-		cooldowns = {}, range = {}, chat = {}, glyphs = {}, items = { [37201] = 5 },
+		cooldowns = {}, itemCooldowns = {}, range = {}, chat = {}, glyphs = {}, items = { [37201] = 5 },
 		unlearned = { ["Frost Strike"] = true, ["Howling Blast"] = true, ["Unbreakable Armor"] = true },
 		runeType = { 1, 1, 2, 2, 3, 3 }, runeStart = {},
 		talents = { { "Desolation", 5 }, { "Reaping", 3 }, { "Master of Ghouls", 1 } },
@@ -548,4 +559,126 @@ test("an unknown command prints the help", function()
 	login()
 	SlashCmdList.SUPERDK("whatever")
 	eq(#world.chat > 3, true)
+end)
+
+-- The countdown to the pull ---------------------------------------------------
+
+local POTION = 40211
+local function beforePull(change)
+	return function()
+		world.combat = nil
+		world.items[POTION] = 3
+		if change then change() end
+	end
+end
+local function command(message) SlashCmdList.SUPERDK(message) end
+-- Lets the seconds go by, in steps of 0.2.
+local function wait(seconds) for _ = 1, math.floor(seconds / 0.2 + 0.5) do tick() end end
+local function lastWords() return world.chat[#world.chat] end
+
+test("/sdk pull shows every step at its time", function()
+	login(beforePull())
+	command("pull 10"); tick()
+	eq(shownIcon(1), icon("Army of the Dead"))
+	eq(shownIcon(2), icon("Horn of Winter"))
+	eq(text(SuperDK.Display.buttons[1].timer), "1.8")
+	eq(text(SuperDK.Display.label), "Pull in 10")
+	wait(2)
+	eq(text(SuperDK.Display.buttons[1].timer), "")
+	world.cooldowns["Army of the Dead"] = { world.now, 600 }
+	world.channel = { "Army of the Dead", world.now, world.now + 4 }
+	wait(4)
+	world.channel = nil
+	eq(shownIcon(1), icon("Horn of Winter"))
+	eq(shownIcon(2), "Icons\\item 40211")
+	wait(1.6)
+	world.cooldowns["Horn of Winter"] = { world.now, 20 }
+	wait(1.4)
+	eq(shownIcon(1), "Icons\\item 40211")
+	world.itemCooldowns[POTION] = { world.now, 60 }
+	tick()
+	eq(shownIcon(1), icon("Icy Touch"))
+	eq(text(SuperDK.Display.label), "Pull in 1")
+	wait(1)
+	eq(text(SuperDK.Display.label), "Unholy - Auto")
+end)
+
+test("/sdk pull works without a target and for frost", function()
+	login(beforePull(function() respecToFrost(); world.guid.target = nil end))
+	eq(shownIcon(1), nil)
+	command("pull"); tick()
+	eq(shownIcon(1), icon("Army of the Dead"))
+	eq(text(SuperDK.Display.label), "Pull in 10")
+	wait(10)
+	eq(shownIcon(1), nil)
+end)
+
+test("the countdown ends when the fight begins early, or with /sdk pull again", function()
+	login(beforePull())
+	command("pull 10"); tick()
+	world.combat = true; tick()
+	eq(text(SuperDK.Display.label), "Unholy - Auto")
+	world.combat = nil; tick()
+	eq(text(SuperDK.Display.label), "Unholy - Auto")
+	for _, stop in ipairs({ "pull", "pull 0", "pull stop" }) do
+		command("pull 10"); tick()
+		eq(text(SuperDK.Display.label), "Pull in 10")
+		command(stop); tick()
+		eq(text(SuperDK.Display.label), "Unholy - Auto")
+	end
+end)
+
+test("another number starts the countdown again", function()
+	login(beforePull())
+	command("pull 10"); wait(5)
+	command("pull 15"); tick()
+	eq(text(SuperDK.Display.label), "Pull in 15")
+end)
+
+test("/sdk pull refuses what makes no sense", function()
+	login(beforePull())
+	for _, value in ipairs({ "2", "61", "-5", "soon" }) do
+		command("pull " .. value); tick()
+		eq(lastWords():find("from 3 to 60", 1, true) ~= nil, true)
+		eq(text(SuperDK.Display.label), "Unholy - Auto")
+	end
+	world.combat = true
+	command("pull 10"); tick()
+	eq(lastWords():find("already fighting", 1, true) ~= nil, true)
+	login(beforePull(function() world.unlearned["Scourge Strike"] = true end))
+	command("pull 10"); tick()
+	eq(shownIcon(1), nil)
+	eq(lastWords():find("Unholy and Frost", 1, true) ~= nil, true)
+end)
+
+test("Army can be turned off and stays off", function()
+	login(beforePull())
+	command("army")
+	eq(SuperDKDB.army, false)
+	command("pull 10"); tick()
+	eq(shownIcon(1), icon("Horn of Winter"))
+	login(beforePull(), { army = false })
+	command("pull 10"); tick()
+	eq(shownIcon(1), icon("Horn of Winter"))
+	command("army"); tick()
+	eq(shownIcon(1), icon("Army of the Dead"))
+end)
+
+test("no potion in the bags or still on cooldown: none is shown", function()
+	login(beforePull(function() world.items[POTION] = nil end))
+	command("army"); command("pull 10"); tick()
+	eq(shownIcon(2), icon("Icy Touch"))
+	world.items[POTION] = 1; tick()
+	eq(shownIcon(2), "Icons\\item 40211")
+	world.itemCooldowns[POTION] = { world.now - 10, 60 }; tick()
+	eq(shownIcon(2), icon("Icy Touch"))
+end)
+
+test("the potion's keybind is found", function()
+	login(beforePull(function()
+		world.actions[4] = { "item", POTION }
+		world.bindings.ACTIONBUTTON4 = "4"
+	end))
+	command("army"); command("pull 10"); tick()
+	eq(text(SuperDK.Display.buttons[2].key), "4")
 end)

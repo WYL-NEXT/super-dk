@@ -411,6 +411,7 @@ local function stateFields()
 		GetItemCount = function() return 1 end,
 		GetNumTalentTabs = function() return 0 end,
 		GetGlyphSocketInfo = function() end,
+		GetItemIcon = function() end,
 	}
 	for name, fn in pairs(client) do _G[name] = fn end
 	SuperDK.State.Refresh()

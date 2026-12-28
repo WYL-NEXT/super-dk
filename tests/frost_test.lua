@@ -6,7 +6,7 @@ local E = SuperDK.Engine
 local KNOWN = {
 	"IcyTouch", "PlagueStrike", "BloodStrike", "Obliterate", "FrostStrike", "HowlingBlast",
 	"DeathCoil", "DeathAndDecay", "BloodBoil", "Pestilence", "UnbreakableArmor",
-	"EmpowerRuneWeapon", "HornOfWinter", "BloodTap", "RaiseDead",
+	"EmpowerRuneWeapon", "HornOfWinter", "BloodTap", "RaiseDead", "ArmyOfTheDead",
 }
 
 local function runes(...)

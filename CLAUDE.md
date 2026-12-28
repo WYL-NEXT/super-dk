@@ -32,6 +32,8 @@ Every 0.1 s, `Core.lua` runs one pipeline:
 - Use `free` with `reserved` when a spell must not take runes that something more important needs by a deadline.
 - The order of the `if` lines is the rotation.
 
+The `/sdk pull` countdown does not use the priority lists: `Engine.Pull` returns its steps by time, and `Core.lua` shows them instead of the queue.
+
 ### Changes that span files
 
 - **New spell:** `Engine.spells` (cost, runic power, cooldown), its effect in `press`, `SPELL_IDS` in `State.lua`, the priority list, then `KNOWN` in the spec's test file, `NAMES` in `addon_test.lua`, and the simulator: `spells` in `fight.lua`, its damage in `damage.lua` and `known` in `characters.lua`.

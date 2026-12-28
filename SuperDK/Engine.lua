@@ -38,6 +38,7 @@ Engine.spells = {
 	RaiseDead         = { rp = 0, cooldown = 180 },
 	BloodTap          = { rp = 0, cooldown = 60, instant = true },
 	EmpowerRuneWeapon = { rp = 25, cooldown = 300, instant = true },
+	ArmyOfTheDead     = { runes = { BLOOD, UNHOLY, FROST }, rp = 15, cooldown = 600 }, -- only before the pull
 	-- unholy
 	ScourgeStrike     = { runes = { UNHOLY, FROST }, rp = 20, melee = true },
 	GhoulFrenzy       = { runes = { UNHOLY }, rp = 10, cooldown = 10 },
@@ -352,5 +353,43 @@ function Engine.Queue(s, count)
 		list[i] = { key = key, wait = elapsed }
 		s = press(at, key)
 	end
+	return list
+end
+
+-- Before the pull -----------------------------------------------------------
+
+-- Seconds before the pull, as in wowsims' rotations. Army's runes are back soon
+-- after the pull, and Horn of Winter and the potion last as long as possible.
+local ARMY_AT, HORN_AT, POTION_AT = 8, 2.5, 1
+local ARMY_CHANNEL = 4
+
+-- What is left to do before the pull, in order, as { key =, wait = }. "Potion" is
+-- the only key that is not a spell.
+-- pull: left = seconds to the pull, busy = seconds left of a channelled spell,
+-- army = suggest it, potion = there is one to drink.
+function Engine.Pull(s, pull)
+	local list = {}
+	local free = max(s.gcd, pull.busy) -- when the next spell can start
+	local function add(key, at)
+		if at < pull.left then list[#list + 1] = { key = key, wait = at } end
+	end
+	local function cast(key, at, seconds)
+		add(key, at)
+		free = at + seconds
+	end
+
+	if s.wantsPet and Engine.shouldRaiseDead(s) then cast("RaiseDead", free, s.gcdLength) end
+	if not s.boneShield and usable(s, "BoneShield") then cast("BoneShield", free, s.gcdLength) end
+
+	local at = max(pull.left - ARMY_AT, free)
+	if pull.army and s.known.ArmyOfTheDead and cooldown(s, "ArmyOfTheDead") <= SOON
+		and payWait(s.runes, spells.ArmyOfTheDead.runes) <= at and at + ARMY_CHANNEL <= pull.left then
+		cast("ArmyOfTheDead", at, ARMY_CHANNEL)
+	end
+
+	at = max(pull.left - HORN_AT, free)
+	if s.known.HornOfWinter and cooldown(s, "HornOfWinter") <= at then cast("HornOfWinter", at, s.gcdLength) end
+	if pull.potion then add("Potion", max(pull.left - POTION_AT, pull.busy)) end
+	list[#list + 1] = { key = "IcyTouch", wait = pull.left } -- how both rotations begin
 	return list
 end

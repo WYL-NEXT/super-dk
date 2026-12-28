@@ -13,6 +13,7 @@ local DEFAULTS = {
 	cds = "boss",     -- boss, always, off: when to suggest the long cooldowns
 	frenzy = true,    -- unholy: keep Ghoul Frenzy up
 	dnd = false,      -- unholy: Death and Decay on a single target
+	army = true,      -- Army of the Dead before the pull
 	locked = true,
 	scale = 1,
 	point = "CENTER", relativePoint = "CENTER", x = 0, y = -140,
@@ -20,6 +21,7 @@ local DEFAULTS = {
 
 local options
 local keysChanged = true
+local pullAt -- when the pull is, while /sdk pull counts down
 
 local function say(text)
 	DEFAULT_CHAT_FRAME:AddMessage("|cff66cc33Super DK:|r " .. text)
@@ -30,12 +32,23 @@ end
 local MODE_LABELS = { auto = "Auto", single = "Single", aoe = "AoE" }
 local SPEC_LABELS = { unholy = "Unholy", frost = "Frost" }
 
+local function canPlay()
+	return UH.State.spec and not UnitIsDeadOrGhost("player") and not UnitHasVehicleUI("player")
+end
+
 local function shouldShow()
-	return UH.State.spec
-		and UnitCanAttack("player", "target")
-		and not UnitIsDeadOrGhost("target")
-		and not UnitIsDeadOrGhost("player")
-		and not UnitHasVehicleUI("player")
+	return canPlay() and UnitCanAttack("player", "target") and not UnitIsDeadOrGhost("target")
+end
+
+local function showPull(left)
+	local state = UH.State.Read(options, UH.enemies)
+	local list = {}
+	for i, step in ipairs(UH.Engine.Pull(state, {
+		left = left, busy = UH.State.ChannelLeft(), army = options.army, potion = UH.State.HasPotion(),
+	})) do
+		list[i] = { icon = UH.State.icons[step.key], key = UH.Keys.Get(UH.State.names[step.key]), wait = step.wait - state.gcd }
+	end
+	UH.Display.Show(list, "Pull in " .. math.ceil(left), UH.State.GlobalCooldown())
 end
 
 local function update()
@@ -43,6 +56,8 @@ local function update()
 		keysChanged = false
 		UH.Keys.Refresh()
 	end
+	if pullAt and (GetTime() >= pullAt or UnitAffectingCombat("player")) then pullAt = nil end
+	if pullAt and canPlay() then return showPull(pullAt - GetTime()) end
 	if not shouldShow() then
 		if options.locked then
 			UH.Display.Hide()
@@ -105,6 +120,24 @@ function commands.dnd()
 	options.dnd = not options.dnd
 	say("Death and Decay on a single target is " .. onOff(options.dnd) .. ".")
 end
+function commands.army()
+	options.army = not options.army
+	say("Army of the Dead before the pull is " .. onOff(options.army) .. ".")
+end
+function commands.pull(value)
+	if value == "stop" or value == "0" or (value == "" and pullAt) then
+		pullAt = nil
+		return say("countdown stopped.")
+	end
+	local seconds = tonumber(value == "" and 10 or value)
+	if not seconds or seconds < 3 or seconds > 60 then
+		return say("use a number from 3 to 60, like /sdk pull 10, or /sdk pull stop.")
+	end
+	if not UH.State.spec then return say("the countdown is for Unholy and Frost.") end
+	if UnitAffectingCombat("player") then return say("you are already fighting.") end
+	pullAt = GetTime() + seconds
+	say("pull in " .. seconds .. " seconds.")
+end
 function commands.lock()
 	options.locked = true
 	UH.Display.ApplyOptions(options)
@@ -134,6 +167,8 @@ local function help()
 		"/sdk cds boss, always or off - long cooldowns like Gargoyle (now " .. options.cds .. ")",
 		"/sdk frenzy - unholy: Ghoul Frenzy on or off (now " .. onOff(options.frenzy) .. ")",
 		"/sdk dnd - unholy: Death and Decay on a single target (now " .. onOff(options.dnd) .. ")",
+		"/sdk pull 10 - what to press before the pull, /sdk pull stop ends it",
+		"/sdk army - Army of the Dead in that countdown (now " .. onOff(options.army) .. ")",
 		"/sdk unlock, lock, scale 1.2, reset - position and size",
 	}) do DEFAULT_CHAT_FRAME:AddMessage("  " .. line) end
 end
