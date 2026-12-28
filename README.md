@@ -36,7 +36,7 @@ addons will run. Position and options start from the defaults again. `/udk` stil
 | `/sdk scale 1.2` | Size, from 0.5 to 3 |
 | `/sdk reset` | Default position and size |
 | `/sdk auto`, `single`, `aoe` | Target mode. Auto switches to AoE at 2 enemies |
-| `/sdk cds boss`, `always`, `off` | When to suggest long cooldowns: Summon Gargoyle, Empower Rune Weapon, and Raise Dead for frost. `off` also stops Unbreakable Armor |
+| `/sdk cds boss`, `always`, `off` | When to suggest long cooldowns: Summon Gargoyle, Empower Rune Weapon, and Raise Dead for frost. `boss` means raid bosses and the bosses of the level 80 dungeons. `off` also stops Unbreakable Armor |
 | `/sdk frenzy` | Unholy: Ghoul Frenzy suggestions on or off. When off, Blood Tap is used as an extra rune |
 | `/sdk dnd` | Unholy: Death and Decay on a single target, off by default |
 

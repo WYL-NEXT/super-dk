@@ -510,6 +510,47 @@ test("cooldowns are kept for bosses unless told otherwise", function()
 	eq(shownIcon(1), icon("Scourge Strike"))
 end)
 
+-- As 3.3.5 writes them: F130 for a creature, F150 for one that can be ridden,
+-- F140 for a pet, then the creature's id and a number of its own.
+local function guid(kind, id) return string.format("0x%s%06X00A1B2", kind, id) end
+local LOKEN, SKADI, TRASH = 28923, 26693, 28583
+
+test("dungeon bosses are bosses too, although they look like any elite", function()
+	login(function() allUp(); world.rp = 60; world.classification, world.level = "elite", 82 end)
+	local function suggests(target, spell)
+		world.guid.target = target; tick()
+		eq(shownIcon(1), icon(spell))
+	end
+	suggests(guid("F130", LOKEN), "Summon Gargoyle")
+	suggests(guid("F150", SKADI), "Summon Gargoyle")
+	suggests(guid("F130", LOKEN):lower(), "Summon Gargoyle")
+	suggests(guid("F130", TRASH), "Scourge Strike")
+	suggests(guid("F140", LOKEN), "Scourge Strike") -- somebody's pet
+	suggests(string.format("0x%016X", LOKEN * 2 ^ 24), "Scourge Strike") -- a player
+	SlashCmdList.SUPERDK("cds off")
+	suggests(guid("F130", LOKEN), "Scourge Strike")
+end)
+
+test("the list of dungeon bosses has every dungeon and no slips", function()
+	login()
+	local dungeons, bosses, seen = 0, 0, {}
+	for name, ids in pairs(SuperDK.Dungeons) do
+		dungeons = dungeons + 1
+		eq(#ids >= 2, true)
+		for _, id in ipairs(ids) do
+			if seen[id] then error(id .. " is in " .. name .. " and " .. seen[id]) end
+			seen[id] = name
+			bosses = bosses + 1
+			eq(id > 23000 and id < 39000, true)
+			eq(SuperDK.IsDungeonBoss(guid("F130", id)), true)
+		end
+	end
+	eq(dungeons, 17) -- 16 dungeons and the holidays
+	eq(bosses, 80)
+	eq(SuperDK.IsDungeonBoss(nil), false)
+	eq(SuperDK.IsDungeonBoss("boss"), false)
+end)
+
 test("the key binding cycles auto, single, AoE", function()
 	login()
 	eq(SuperDKDB.mode, "auto")

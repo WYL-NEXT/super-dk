@@ -134,6 +134,7 @@ end
 local function wantsCooldowns(setting)
 	if setting == "boss" then
 		return UnitClassification("target") == "worldboss" or UnitLevel("target") == -1
+			or SuperDK.IsDungeonBoss(UnitGUID("target"))
 	end
 	return setting == "always"
 end
